@@ -9,15 +9,15 @@ const manifest=JSON.parse(read("public/manifest.webmanifest"));
 assert.equal(manifest.scope,"/client/"); assert.equal(manifest.start_url,"/client/");
 for(const icon of manifest.icons)assert(fs.existsSync(path.join(root,"public",icon.src.split("/").at(-1))));
 assert(!/localStorage|sessionStorage|indexedDB/.test(read("public/app.js")));
-const handlers={},cacheNames=[],stored=[];
+const handlers={},cacheNames=[],stored=[],deleted=[];
 const shellCache={put:async(p,r)=>stored.push(p)};
 const self={location:{origin:"https://media.example"},addEventListener:(n,f)=>handlers[n]=f,skipWaiting:async()=>{},clients:{claim:async()=>{}}};
 class Request{constructor(p,opts){this.path=p;this.opts=opts;}}
-const caches={open:async n=>{cacheNames.push(n);return shellCache;},keys:async()=>["unrelated","hambone-client-shell-old"],delete:async n=>assert.equal(n,"hambone-client-shell-old"),match:async p=>({cached:p})};
+const caches={open:async n=>{cacheNames.push(n);return shellCache;},keys:async()=>["unrelated","hambone-client-shell-v4","hambone-client-shell-v5","hambone-client-shell-v1.0.0"],delete:async n=>deleted.push(n),match:async p=>({cached:p})};
 vm.runInNewContext(read("public/sw.js"),{self,caches,Request,URL,fetch:async req=>({ok:true,redirected:false,req}),Response:{error:()=>({error:true})}});
 let pending;handlers.install({waitUntil:p=>pending=p});await pending;
-assert.equal(stored.length,7);for(const p of stored)assert(p.startsWith("/client/")&&!p.includes("/api/"));
-handlers.activate({waitUntil:p=>pending=p});await pending;
+assert.deepEqual(cacheNames,["hambone-client-shell-v1.0.0"]);assert.equal(stored.length,7);for(const p of stored)assert(p.startsWith("/client/")&&!p.includes("/api/"));
+handlers.activate({waitUntil:p=>pending=p});await pending;assert.deepEqual(deleted,["hambone-client-shell-v4","hambone-client-shell-v5"]);
 function intercept(url,{method="GET",mode="cors",range=false}={}){
  let result;handlers.fetch({request:{url,method,mode,headers:{has:n=>range&&n==="Range"}},respondWith:r=>result=r});return result;
 }
