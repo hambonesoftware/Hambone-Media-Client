@@ -14,9 +14,10 @@ with sync_playwright() as p:
     page.locator("#username").fill(username);page.locator("#password").fill(password)
     page.get_by_role("button",name="Sign in",exact=True).click();page.locator("#dashboard").wait_for()
     page.locator(".card").first.wait_for()
-    card=page.locator(".card").filter(has_text="Video").first
-    title=card.locator("h3").inner_text()
-    card.get_by_role("button",name="Play "+title).click()
+    items=page.request.get(url+"/api/media").json()["items"]
+    title=next(i["title"] for i in items if i["content_type"].startswith("video/"))
+    page.get_by_role("button",name="Details "+title,exact=True).first.click()
+    page.locator("#detail-play").click()
     video=page.locator("#video")
     def until(predicate,seconds=30):
         end=time.monotonic()+seconds
@@ -28,7 +29,9 @@ with sync_playwright() as p:
     video.evaluate("v=>v.play()");until(lambda:video.evaluate("v=>v.currentTime")>.4)
     video.evaluate("v=>v.pause()")
     page.get_by_role("button",name="Close",exact=True).click()
-    card.get_by_role("button",name="Favorite "+title).click()
+    page.get_by_role("button",name="Details "+title,exact=True).first.click()
+    page.locator("#detail-favorite").click()
+    page.locator("#close-detail").click()
     page.get_by_role("button",name="Favorites").click()
     page.get_by_role("heading",name=title,exact=True).wait_for()
     page.get_by_role("button",name="Sign out").click();page.get_by_role("button",name="Sign in",exact=True).wait_for()

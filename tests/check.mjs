@@ -41,7 +41,7 @@ const publicSelf={location:{href:"https://hambonesoftware.github.io/Hambone-Medi
 const publicCaches={open:async()=>({put:async(p,r)=>publicStored.push(p)}),keys:async()=>[],match:async p=>({cached:p})};
 vm.runInNewContext(read("pages/sw.js"),{self:publicSelf,caches:publicCaches,Request,URL,fetch:async req=>({ok:true,redirected:false,req}),Response:{error:()=>({error:true})}});
 publicHandlers.install({waitUntil:p=>pending=p});await pending;
-assert.equal(publicStored.length,6);assert(publicStored.every(p=>p.startsWith("https://hambonesoftware.github.io/Hambone-Media-Client/")));
+assert.equal(publicStored.length,14);assert(publicStored.every(p=>p.startsWith("https://hambonesoftware.github.io/Hambone-Media-Client/")));
 function publicIntercept(url,method="GET"){
  let result;publicHandlers.fetch({request:{url,method,mode:"cors",headers:{has:()=>false}},respondWith:r=>result=r});return result;
 }

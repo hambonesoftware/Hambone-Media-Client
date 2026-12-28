@@ -2,7 +2,7 @@ name: Publish public launcher
 on:
   push:
     branches: [main]
-    paths: ['pages/**', 'tests/check.mjs', '.github/workflows/pages.yml']
+    paths: ['pages/**', 'tests/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +23,16 @@ jobs:
         with:
           node-version: 22
       - run: node tests/check.mjs
+      - name: Install browser for visual checks
+        run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Check preview and capture desktop/mobile screenshots
+        run: python3 tests/preview_smoke.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cinematic-preview-screenshots
+          path: preview-screenshots/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

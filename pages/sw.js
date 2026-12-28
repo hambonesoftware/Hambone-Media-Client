@@ -1,8 +1,8 @@
 "use strict";
 const BASE=new URL("./",self.location.href);
-const CACHE="hambone-public-launcher-v1";
+const CACHE="hambone-public-launcher-v2";
 const shell=new URL("./",BASE).href;
-const assets=["./","style.css","connect.js","manifest.webmanifest","icon-192.png","icon-512.png"].map(p=>new URL(p,BASE).href);
+const assets=["./","style.css","connect.js","manifest.webmanifest","icon-192.png","icon-512.png","demo.js","art/hero.webp","art/last-meridian.webp","art/beneath-quiet.webp","art/northbound.webp","art/glass-orchard.webp","art/ash-atlas.webp","art/afterlight.webp"].map(p=>new URL(p,BASE).href);
 const allowed=new Set(assets);
 self.addEventListener("install",event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
