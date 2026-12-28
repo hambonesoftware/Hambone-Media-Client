@@ -27,7 +27,7 @@ async function showDashboard(profile){
   if(epoch!==sessionEpoch||!user)return;
   capabilities=caps;hlsCapabilities=hcaps;$("library").replaceChildren(new Option("All libraries",""));for(const lib of libs)$("library").append(new Option(lib.name,lib.id));await switchView("home");
 }
-function mediaKind(item){const c=item.content_type||"";return c.startsWith("video/")?item.metadata?.series?"Show":"Movie":c.startsWith("audio/")?"Music":"Photo";}
+function mediaKind(item){const kind={movie:"Movie",show:"Show",music:"Music",photo:"Photo"}[item.kind];if(kind)return kind;const c=item.content_type||"";return c.startsWith("video/")?item.metadata?.series?"Show":"Movie":c.startsWith("audio/")?"Music":"Photo";}
 function metadataLine(item){const m=item.metadata||{};return [m.year,m.genre,m.series,m.season!=null?"Season "+m.season:null,m.episode!=null?"Episode "+m.episode:null,m.artist].filter(Boolean).join(" · ")||mediaKind(item);}
 function posterInto(host,item,wide=false){
   host.replaceChildren(textEl("span",(item.title||"?").slice(0,2).toUpperCase(),"initial"));
@@ -69,24 +69,23 @@ async function switchView(next){
 async function loadCurrent(){if(view==="home")return loadHome();if(view==="collections")return loadCollections();return loadLibrary();}
 async function loadHome(){
   const epoch=++libraryEpoch;status("Loading your library…");
-  const [all,recent,resume]=await Promise.all([
-    api("/api/media?limit=48&offset=0"),api("/api/media?view=recent&limit=16&offset=0"),api("/api/media?view=continue&limit=8&offset=0")
+  const [all,recent,resume,movies,shows,music,photos]=await Promise.all([
+    api("/api/media?limit=48&offset=0"),api("/api/media?view=recent&limit=16&offset=0"),api("/api/media?view=continue&limit=8&offset=0"),api("/api/media?kind=movie&limit=16"),api("/api/media?kind=show&limit=16"),api("/api/media?kind=music&limit=8"),api("/api/media?kind=photo&limit=8")
   ]);if(epoch!==libraryEpoch||!user||view!=="home")return;
   const progressPairs=await Promise.all(resume.items.map(async i=>[i.id,await api("/api/media/"+i.id+"/progress").catch(()=>null)]));if(epoch!==libraryEpoch||!user||view!=="home")return;
   $("shelves").replaceChildren();$("media").replaceChildren();status("");
-  const videos=all.items.filter(i=>(i.content_type||"").startsWith("video/"));
-  hero(videos[0]||all.items[0]||null);
+  hero(movies.items[0]||shows.items[0]||all.items[0]||null);
   shelf("Continue watching",resume.items,{wide:true,progresses:Object.fromEntries(progressPairs),more:"continue"});
   shelf("Recently added",recent.items,{more:"library"});
-  shelf("Movies",videos.filter(i=>mediaKind(i)==="Movie"),{more:"movies"});
-  shelf("Shows",videos.filter(i=>mediaKind(i)==="Show"),{more:"shows"});
-  shelf("Music & photos",all.items.filter(i=>!videos.includes(i)),{more:"library"});
+  shelf("Movies",movies.items,{more:"movies"});
+  shelf("Shows",shows.items,{more:"shows"});
+  shelf("Music & photos",[...music.items,...photos.items],{more:"library"});
   if(!all.total)status("Your library is empty. Ask the administrator to scan your media folders.");
 }
 async function loadLibrary(){
-  const epoch=++libraryEpoch,apiView=["favorites","continue","recent"].includes(view)?view:"",params=new URLSearchParams({limit:String(limit),offset:String(offset),q:$("search").value,view:apiView,...($("library").value?{library:$("library").value}:{})});
+  const epoch=++libraryEpoch,apiView=["favorites","continue","recent"].includes(view)?view:"",params=new URLSearchParams({limit:String(limit),offset:String(offset),q:$("search").value,view:apiView,...(view==="movies"?{kind:"movie"}:view==="shows"?{kind:"show"}:{}),...($("library").value?{library:$("library").value}:{})});
   status("Loading your library…");const data=await api("/api/media?"+params);if(epoch!==libraryEpoch||!user)return;total=data.total;$("media").replaceChildren();
-  const items=data.items.filter(i=>view==="movies"?mediaKind(i)==="Movie":view==="shows"?mediaKind(i)==="Show":true);
+  const items=data.items;
   const progressPairs=view==="continue"?await Promise.all(items.map(async i=>[i.id,await api("/api/media/"+i.id+"/progress").catch(()=>null)])):[];
   if(epoch!==libraryEpoch||!user)return;
   const progress=Object.fromEntries(progressPairs);for(const item of items)$("media").append(cardFor(item,view==="continue",progress[item.id]));
