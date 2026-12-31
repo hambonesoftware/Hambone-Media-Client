@@ -23,7 +23,7 @@ The public GitHub Pages site is the separate `pages/` directory: an illustrative
 
 ## Security
 
-The app is same-origin with the server. It never stores the returned session token; browser HttpOnly cookies authenticate requests. The service worker only precaches seven fixed public shell URLs without credentials. API, artwork, audio/video, HLS playlists and segments, request ranges, cross-origin requests, and the unversioned HLS library are never cached by the service worker. Navigation uses network-first with the static login shell as offline fallback. The public Pages frontend never makes private API calls. The 1.0.0 private shell uses `hambone-client-shell-v1.0.0-3`; activation removes older Hambone shell cache versions without deleting unrelated caches. Bump this version whenever deploying changed private shell files.
+The app is same-origin with the server. It never stores the returned session token; browser HttpOnly cookies authenticate requests. The service worker only precaches seven fixed public shell URLs without credentials. API, artwork, audio/video, HLS playlists and segments, request ranges, cross-origin requests, and the unversioned HLS library are never cached by the service worker. Navigation uses network-first with the static login shell as offline fallback. The public Pages frontend never makes private API calls. The 1.0.0 private shell uses `hambone-client-shell-v1.0.0-4`; activation removes older Hambone shell cache versions without deleting unrelated caches. Bump this version whenever deploying changed private shell files.
 
 ## Checks
 
